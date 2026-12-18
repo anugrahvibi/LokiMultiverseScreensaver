@@ -26,6 +26,7 @@ function advance(s, values, dt) {
         s.wait += dt*(.6 + .4*(s.ram+s.heat)/2)/18;
         if (s.wait >= 1) {
             s.age = 0;
+            s.startMotion = s.motion;
             s.wait = 0;
             s.pair = 3 + (s.pair + 10) % 36;
         }
@@ -135,9 +136,24 @@ function draw(c, W, H, s, values, status, online, tree) {
             c.lineWidth = w;
             c.stroke();
         }
+        // Choose a permanent branch at event onset and keep its moving root.
+        const direction = event.id % 2 ? 1 : -1;
+        const ageAt = (n, i, time) => (time / 95 + random(n) * .045 + i / 14) % 1;
+        let selected = -1, nearest = Infinity;
+        if (event.active) {
+            const target = .30 + .23 * (event.id / 40);
+            for (let i = 0; i < 14; i++) {
+                if (i % 3 === 0) continue;
+                const distance = Math.abs(ageAt(i + direction * 80, i, s.startMotion) - target);
+                if (distance < nearest) {
+                    selected = i;
+                    nearest = distance;
+                }
+            }
+        }
         for (let side of [-1, 1])
             for (let i = 0; i < 14; i++) {
-                let n = i + side * 80, age = (motion / 95 + random(n) * .045 + i / 14) % 1;
+                let n = i + side * 80, age = ageAt(n, i, motion);
                 let x0 = L - 240 + age * (R - L + 250), len = 180 + random(n + 1) * 260;
                 let stop = len * Math.min(1, age * 8), amp = span * (.27 + random(n + 3) * .59 + .34 * heat);
                 let branch = x => {
@@ -146,7 +162,38 @@ function draw(c, W, H, s, values, status, online, tree) {
                 };
                 c.globalAlpha = (i % 3 === 0 ? 1-(1-load)*(1-s.ram) : 1) * Math.min(1, age * 12, (1 - age) * 9) * (.52 + .48 * random(n + 6));
                 trace(branch, x0, x0 + stop, 'rgba(255,144,25,0.15)', 7);
-                trace(branch, x0, x0 + stop, gold, 2.2);
+                if (side === direction && i === selected) {
+                    // A feathered front follows the exact amber path. Its fork shares
+                    // the same tangent at the root and rejoins without a hard cut.
+                    const ease = v => { const u = unit(v); return u*u*(3-2*u); };
+                    const front = ease(s.age / 2.6) * ease((10 - s.age) / 2.5);
+                    const tip = x0 + (stop + 50) * front;
+                    const end = Math.min(tip, x0 + stop);
+                    const mask = c.createLinearGradient(tip - 44, 0, tip + 2, 0);
+                    mask.addColorStop(0, '#ff5032');
+                    mask.addColorStop(.65, '#ff8550');
+                    mask.addColorStop(1, gold);
+                    trace(branch, x0, x0 + stop, mask, 2.2);
+                    const alpha = c.globalAlpha;
+                    const glow = c.createLinearGradient(tip - 50, 0, tip + 1, 0);
+                    // Two gentle red pulses over the three-second collision.
+                    const pulse = Math.sin(2 * Math.PI * unit((s.age - 2) / 3)) ** 2;
+                    glow.addColorStop(0, 'rgb(255,' + Math.round(64 + 32 * pulse) + ',34)');
+                    glow.addColorStop(1, 'rgba(255,64,34,0)');
+                    c.globalAlpha = (.85 + .15 * pulse) * ease(s.age / .5);
+                    trace(branch, x0, end, glow, 3);
+                    c.globalAlpha *= .22 + .16 * pulse;
+                    trace(branch, x0, end, glow, 10);
+                    const split = (1 - ease(event.merge)) * event.second;
+                    if (split > 0) {
+                        const forkPath = x => branch(x) - side * span * .32 * split * ((x-x0)/len)**2;
+                        c.globalAlpha = .88 * ease(split * 3) * front;
+                        trace(forkPath, x0, end, glow, 2.3);
+                    }
+                    c.globalAlpha = alpha;
+                } else {
+                    trace(branch, x0, x0 + stop, gold, 2.2);
+                }
                 let fork = x0 + len * .43;
                 if (stop > len * .43) {
                     const alpha = c.globalAlpha;
@@ -165,29 +212,17 @@ function draw(c, W, H, s, values, status, online, tree) {
         c.globalAlpha = 1;
         for (let [w, col] of [[24, 'rgba(255,144,33,0.09)'], [12, 'rgba(255,175,48,0.22)'], [6, 'rgba(255,204,116,0.5)'], [3.5, white]])
             trace(axis, L, R, col, w);
-        if (s.gpu>.001) {
-            for(let j=0;j<3;j++){
-                const f=(motion/10+j/3)%1,head=L+f*(R-L);
-                c.globalAlpha=s.gpu*unit((R-head)/60);
-                trace(axis,Math.max(L,head-90),head,'#53faff',7);
+        if (s.gpu > .001) {
+            for (let j = 0; j < 3; j++) {
+                const head = L + ((motion / 10 + j / 3) % 1) * (R - L);
+                const pulse = c.createLinearGradient(head - 120, 0, head, 0);
+                pulse.addColorStop(0, 'rgba(83,250,255,0)');
+                pulse.addColorStop(.72, '#53faff');
+                pulse.addColorStop(1, 'rgba(83,250,255,0)');
+                c.globalAlpha = s.gpu * unit((R - head) / 60);
+                trace(axis, Math.max(L, head - 120), head, pulse, 6);
             }
-            c.globalAlpha=1;
-        }
-        if(event.active) {
-            const direction=event.id%2?1:-1;
-            const origin=L+(.12+.48*(event.id/40))*(R-L);
-            const length=.26*(R-L);
-            for(let j=0;j<2;j++){
-                const fn=x=>{
-                    const u=(x-origin)/length;
-                    return axis(x)+direction*span*u*u*(.8+.26*heat+(j-.5)*.52*(1-event.merge));
-                };
-                c.globalAlpha=event.flash*(j?event.second:1)*unit(s.age)*unit((10-s.age)/2);
-                trace(fn,origin,origin+length,'#ff5340',4);
-                const head=origin+event.pulse*length;
-                trace(fn,Math.max(origin,head-48),head,white,5);
-            }
-            c.globalAlpha=1;
+            c.globalAlpha = 1;
         }
         let x = L + ((t / 48 + .38) % 1) * (R - L);
         c.beginPath();

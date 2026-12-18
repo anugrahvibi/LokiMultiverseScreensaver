@@ -57,7 +57,7 @@ Sensors are sampled every four seconds, and animation influences ease toward new
 
 The event scheduler combines 60% baseline activity and 40% RAM/temperature influence. CPU separately controls motion. This keeps the screen alive when idle. Simulated two-minute runs produce approximately three idle events or five at sustained maximum pressure.
 
-A staged collision brings two selected paths together, sends a bright pulse along them, produces three soft blinks, temporarily fades one path, and restores it over approximately ten seconds. These are artistic events scheduled from system measurements, not reports of real hardware faults or geometric collision detection. RAM pressure and temperature increase event frequency. Switching views preserves the event and its IDs.
+Each collision lasts about ten seconds. In Timeline, a red glow travels from the root of an existing branch, pulses gently twice over three seconds, then recedes to amber. In Tree, two paths converge, blink three times, and separate as one fades and returns. These are artistic events scheduled from system measurements, not reports of real hardware faults or geometric collision detection. RAM pressure and temperature increase event frequency. Switching views preserves the event and its IDs.
 
 Unavailable readings display `--`. CPU needs two samples. The GPU reader currently supports NVIDIA only, and skips a suspended NVIDIA GPU rather than intentionally waking it. Intel/AMD GPU utilization is not implemented. Temperature supports `coretemp` and `k10temp`. Missing battery or temperature sensors are allowed. Animation pauses when the screensaver is covered or displays are asleep.
 
