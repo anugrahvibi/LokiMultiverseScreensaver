@@ -16,7 +16,7 @@ Item {
 
   // Local change: settings from this plugin's entry in shell.json (see Settings.js). Re-read when the
   // file changes; until it loads, and whenever it can't be read or parsed, the defaults apply.
-  readonly property string pluginId: manifest && manifest.id ? String(manifest.id) : "lumon.lock"
+  readonly property string pluginId: manifest && manifest.id ? String(manifest.id) : "io.github.anugrahvibi.loki-multiverse-screensaver"
   property var settings: Settings.resolve(null)
 
   FileView {

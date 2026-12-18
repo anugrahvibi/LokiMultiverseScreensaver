@@ -1,12 +1,4 @@
-// Lumon terminal login for the Omarchy lock screen. Drop-in replacement for the stock
-// LockView.qml: same properties, signals and functions, so Service.qml (PAM password and
-// fingerprint) is untouched. Styled to match the MDR screensaver: blue CRT, cyan glow.
-//
-// Screensaver mode (from the earlier clone): while locked and idle the lock screen is the
-// interactive MDR screen, hover and refine included. A key press fades it into the login; the
-// first key only wakes it and doesn't go into the password. loginTimeoutSeconds with nothing typed
-// fades back. Clicks on the digit grid belong to MDR (refining); a click anywhere else (header,
-// bins, margins) shows the login.
+// Elara login. The idle timeline fades to the password field on a click or wake key.
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Window
@@ -73,9 +65,9 @@ Item {
   }
 
   // --- look ---
-  readonly property color bg: "#04386c"
-  readonly property color ink: "#6fd0fa"
-  readonly property color inkHot: "#c8f1ff"
+  readonly property color bg: "#140d08"
+  readonly property color ink: "#ffc265"
+  readonly property color inkHot: "#fff2ca"
   readonly property string font: "Liberation Sans"
   readonly property real s: Math.max(0.3, Math.min(width / 2048, height / 1280))   // design px -> screen px
   readonly property bool errorState: failureMessage.length > 0
@@ -146,7 +138,7 @@ Item {
 
     Text {
       x: 90 * root.s; y: 70 * root.s
-      text: "LUMON INDUSTRIES"; color: root.ink
+      text: "ELARA   /   TEMPORAL DIVISION"; color: root.ink
       font.family: root.font; font.bold: true; font.pixelSize: 34 * root.s; font.letterSpacing: 6 * root.s
     }
     Text {
@@ -162,8 +154,8 @@ Item {
 
       Image {
         anchors.horizontalCenter: parent.horizontalCenter
-        source: Qt.resolvedUrl("lumon.svg")
-        sourceSize.height: 190 * root.s
+        source: Qt.resolvedUrl("temporal.svg")
+        sourceSize.height: 135 * root.s
       }
       Item { width: 1; height: 56 * root.s }
       // the cursor is its own character that only changes visibility, so the line keeps one width
@@ -171,7 +163,7 @@ Item {
       Row {
         anchors.horizontalCenter: parent.horizontalCenter
         Text {
-          text: "Welcome to Lumon Industries Terminal System "
+          text: "Welcome to the Elara terminal "
           color: root.inkHot
           font.family: root.font; font.bold: true; font.pixelSize: 50 * root.s
         }

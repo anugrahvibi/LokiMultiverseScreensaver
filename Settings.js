@@ -3,7 +3,7 @@
 // They live inline on this plugin's entry in ~/.config/omarchy/shell.json, the way Omarchy
 // stores every plugin's settings:
 //
-//   "plugins": [ { "id": "lumon.lock", "displayOffSeconds": 900, "crt": "subtle" } ]
+//   "plugins": [ { "id": "io.github.anugrahvibi.loki-multiverse-screensaver", "displayOffSeconds": 900, "crt": "subtle" } ]
 //
 // Anything missing, mistyped or out of range falls back to its default, so a bad edit to
 // shell.json can never break the lock. Used from QML (Service.qml, screensaver/shell.qml) and

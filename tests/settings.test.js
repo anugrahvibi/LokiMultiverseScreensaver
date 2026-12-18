@@ -1,7 +1,7 @@
 // node tests/settings.test.js  -- exits non-zero on the first failed check.
 const assert = require("assert")
 const S = require("../Settings.js")
-const id = "lumon.lock"
+const id = "io.github.anugrahvibi.loki-multiverse-screensaver"
 
 // no entry, no file, garbage file: all defaults
 assert.deepStrictEqual(S.fromShellConfig(null, id), S.resolve(null))

@@ -1,150 +1,124 @@
-# Omarchy Lumon
+# LokiMultiverseScreensaver
 
-The Macrodata Refinement screen from *Severance* as an interactive screensaver,
-and a Lumon terminal login as the lock screen, for
-[Omarchy](https://omarchy.org) (Hyprland, Quickshell).
+An amber CRT screensaver and matching Elara lock screen for Omarchy. Switch between a horizontal timeline and a flowing multiverse tree, with local CPU, RAM, GPU, temperature, battery and Wi-Fi readings shaping the animation.
 
-![Hovering over the MDR screen and refining a cluster into a bin](docs/mdr.gif)
+![Elara multiverse tree](preview.png)
 
-![The lock: MDR while idle, a key press brings up the login, a failed attempt, Escape back to MDR](docs/lock.gif)
+## Two views and one lock screen
 
-| The MDR screen | The login | A failed attempt |
-|---|---|---|
-| ![The MDR screen](docs/mdr.png) | ![The Lumon terminal login](docs/login.png) | ![Authentication failed](docs/login-failed.png) |
+Click **TIMELINE** or **TREE** near the upper-right corner to switch views. The default is Timeline. Every key and clicks elsewhere reveal the password screen while locked. Both views share event timing and path IDs. The standalone screensaver exits on any key.
 
-Move the pointer and the digits under it swell, like the refiners' terminals
-in the show. Three clusters of "scary" numbers hide in the grid and jitter when
-you get close. Click one and its digits fly into a bin, the lid flaps open, and
-the file's progress goes up. Fill all five bins and the next file loads.
+| Timeline | Tree |
+|---|---|
+| ![Timeline](docs/timeline.png) | ![Tree](docs/tree.png) |
 
-## Two ways to use it
+| Collision and recovery | Elara login |
+|---|---|
+| ![Tree collision](docs/collision.png) | ![Elara login](docs/login.png) |
 
-**Screensaver only.** Nothing is installed into Omarchy; run the screen
-whenever you like. Any key quits.
+Gallery images are 1920 × 1080 renders of the actual QML, with simulated readings and CRT disabled for clarity. The installed default adds CRT curvature, bloom, vignette and scanlines. No show footage or screenshots are distributed.
 
-```bash
-git clone https://github.com/jarstelfox/omarchy-lumon ~/src/omarchy-lumon
-qs -n -p ~/src/omarchy-lumon/screensaver.qml
-```
+## Installation
 
-**Lock screen and screensaver together.** The repo is also an Omarchy plugin,
-`lumon.lock`, that replaces Omarchy's lock screen. While locked and idle it
-shows the MDR screen; a key press, or a click outside the digit grid, brings
-up the login. Password and fingerprint checking are Omarchy's own, unchanged.
+Requires the Omarchy Quattro shell plugin runtime with clone-based authentication capabilities. Developed against the installed Omarchy 4.6-era runtime. Future lock API changes may require an update.
 
 ```bash
-omarchy plugin add https://github.com/jarstelfox/omarchy-lumon --enable &&
-  omarchy restart shell &&
-  omarchy-shell lock preview    # see it without locking; a click closes it
+omarchy plugin add https://github.com/anugrahvibi/LokiMultiverseScreensaver --enable
+omarchy restart shell
+omarchy-shell lock preview
 ```
 
-`omarchy plugin add` clones into a staging folder, checks the plugin, and
-only then enables it. Enabling `lumon.lock` turns Omarchy's own lock off in
-the same step (the plugin is a clone of `omarchy.lock`), so if the clone or
-the check fails, the stock lock stays on and you're never left without one.
+This plugin replaces the stock lock service after explicit enablement. Inspect it first and restart only while unlocked. If another custom lock clone is enabled, disable that clone first so two lock services do not compete. The running development installation may still be named `lumon.lock`.
 
-Then try a real lock with `omarchy system lock`.
+The plugin retains `omarchy.clonedFrom: omarchy.lock`. The installed runtime uses this metadata to grant the lock clone its authentication capability and restore the stock service when the clone is disabled. Removing it prevents this lock from operating correctly.
 
-Rather have the lock open straight to the login, with no MDR screen? Set
-`"idleScreen": "login"` (see [Settings](#settings)).
+### Screensaver only
 
-Needs Quickshell 0.3 or newer and the Liberation Sans font.
+```bash
+git clone https://github.com/anugrahvibi/LokiMultiverseScreensaver
+cd LokiMultiverseScreensaver
+qs -n -p screensaver.qml
+```
 
-## On the lock screen
+This standalone mode is a visual screensaver and does not lock the session. The installed plugin runs inside the existing Omarchy shell. Choose your idle lock delay through Omarchy's normal settings.
 
-- The first key only wakes it; it doesn't go into the password.
-- Escape, or a click outside the field with nothing typed, goes back to the
-  MDR screen. So does waiting `loginTimeoutSeconds` with nothing typed.
-- A failed password shows `AUTHENTICATION FAILED (n)`. The fingerprint
-  sensor works too when one is set up.
-- If the lock view can't load (a broken edit, say), a plain password field
-  built into `Service.qml` takes its place, so the session still locks.
+## Local telemetry and reactions
+
+Sensors are sampled every four seconds, and animation influences ease toward new readings over eight seconds. All measurements stay on the machine. No remote service or network request is used.
+
+| Measurement | Visual response |
+|---|---|
+| CPU | More timeline branches, faster movement and stronger tree ripples. Sensitivity spans 2–30% CPU, then saturates. |
+| RAM | More timeline density and a tighter tree trunk. Influence spans 50–100% RAM usage. |
+| GPU | Cyan pulses travelling along the timeline and tree paths. |
+| CPU temperature | Timeline branches reach toward orange thresholds. Heat contributes to collision frequency and tree geometry, spanning 50–85°C. |
+| Battery | Subtle dimming below 50%, amber pulses at 20% or below while discharging, red pulses below 10%. Charging adds upward energy pulses. Full charge gives normal steady luminance. |
+| Wi-Fi | ONLINE when a wireless interface has carrier, OFFLINE otherwise. This is Wi-Fi association status, not internet reachability. Ethernet alone does not mark Wi-Fi online. |
+
+The event scheduler combines 60% baseline activity and 40% RAM/temperature influence. CPU separately controls motion. This keeps the screen alive when idle. Simulated two-minute runs produce approximately three idle events or five at sustained maximum pressure.
+
+A staged collision brings two selected paths together, sends a bright pulse along them, produces three soft blinks, temporarily fades one path, and restores it over approximately ten seconds. These are artistic events scheduled from system measurements, not reports of real hardware faults or geometric collision detection. RAM pressure and temperature increase event frequency. Switching views preserves the event and its IDs.
+
+Unavailable readings display `--`. CPU needs two samples. The GPU reader currently supports NVIDIA only, and skips a suspended NVIDIA GPU rather than intentionally waking it. Intel/AMD GPU utilization is not implemented. Temperature supports `coretemp` and `k10temp`. Missing battery or temperature sensors are allowed. Animation pauses when the screensaver is covered or displays are asleep.
+
+## Dependencies
+
+- Omarchy with Hyprland, Quickshell and the Qt Quick, Effects, Wayland, PAM and I/O modules already used by its lock service.
+- Bash, awk, coreutils (`timeout`), and readable Linux `/proc` and `/sys` sensors.
+- Liberation Mono and Liberation Sans fonts, with system fallback when absent.
+- Optional `nvidia-smi` for active NVIDIA GPU utilization.
+- Node.js for tests, Qt `qsb` to rebuild the shader, and `qmllint` for development.
+
+No installer script, extra daemon, sudo rule or external package is installed by this repository.
 
 ## Settings
 
-Settings go on the plugin's entry in `~/.config/omarchy/shell.json`, next to
-its id. The screensaver-only mode reads the same entry, if it's there. Changes
-apply without a restart. Anything missing or out of range uses the default.
+Edit the plugin entry in `~/.config/omarchy/shell.json`, then restart the shell while unlocked.
 
 ```json
-"plugins": [
-  { "id": "lumon.lock", "displayOffSeconds": 900, "crt": "subtle" }
-]
+{
+  "id": "io.github.anugrahvibi.loki-multiverse-screensaver",
+  "crt": "full",
+  "idleScreen": "mdr",
+  "displayOffSeconds": 600,
+  "hidePointerSeconds": 3,
+  "loginTimeoutSeconds": 10
+}
 ```
 
-| Setting | Default | Allowed | What it does |
-|---|---|---|---|
-| `displayOffSeconds` | 600 | 5 to 86400 | locked: turn the displays off after this long without input |
-| `hidePointerSeconds` | 3 | 0 to 600 | locked: hide a still pointer after this long; 0 leaves it alone |
-| `loginTimeoutSeconds` | 10 | 3 to 600 | locked: go back to the MDR screen after this long with nothing typed |
-| `idleScreen` | `mdr` | `mdr`, `login` | locked and idle: the MDR screen, or just the login |
-| `crt` | `full` | `full`, `subtle`, `off` | the curved CRT tube, bloom and scanlines |
-| `clusters` | 3 | 1 to 8 | hidden scary-number clusters on the MDR screen |
-| `files` | six MDR files | list of names | the file names the MDR screen works through |
+`crt` accepts `full`, `subtle`, or `off`. `idleScreen` accepts `mdr` (the timeline/tree screen, retained as a compatibility value) or `login`. Legacy `clusters` and `files` settings remain accepted for host compatibility and have no visual effect.
 
-The three `crt` looks:
-
-| `full` (default) | `subtle` | `off` |
-|---|---|---|
-| ![CRT full](docs/mdr.png) | ![CRT subtle](docs/crt-subtle.png) | ![CRT off](docs/crt-off.png) |
-
-When the lock starts the screensaver and how long until it locks are
-Omarchy's own `idle.screensaver` and `idle.lock` settings.
-
-For one screensaver run, `MDR_CRT=off` overrides `crt`, and
-`MDR_FAKE_SIZE=1920x1080` lays the screen out as if it were that size.
-
-## Removing it
-
-Turn Omarchy's own lock back on first, then remove the plugin:
+## Removal and recovery
 
 ```bash
 omarchy plugin enable omarchy.lock
-omarchy plugin remove lumon.lock
+omarchy plugin disable io.github.anugrahvibi.loki-multiverse-screensaver
 omarchy restart shell
+omarchy plugin remove io.github.anugrahvibi.loki-multiverse-screensaver
 ```
 
-The screensaver-only mode installs nothing; delete the clone.
+Run those commands while unlocked. If login ever becomes unusable, switch to a text console with Ctrl+Alt+F3, sign in there, enable the stock lock and disable this plugin with the first two commands above, then restart the shell. Return to the graphical session with Ctrl+Alt+F1 or F2. Never disable authentication to recover the display.
 
-## If a lock ever gets stuck
-
-Switch to a text console (Ctrl+Alt+F3), log in, put a known-good version back,
-and restart the shell:
+## Development and verification
 
 ```bash
-cd ~/.config/omarchy/plugins/lumon.lock
-git checkout <last-good-commit> -- Service.qml LockView.qml MdrScreen.qml Settings.js
-omarchy restart shell
+node --test tests/*.test.js
+omarchy plugin validate "$PWD"
+qmllint -I /usr/share/omarchy/shell ./*.qml
 ```
 
-Switch back (Ctrl+Alt+F1 or F2). The restarted shell finds the session still
-locked and locks it again with the restored files, so the password works as
-usual. To go back to Omarchy's stock lock, run
-`omarchy plugin enable omarchy.lock` and
-`omarchy plugin disable lumon.lock`, then restart the shell.
+The lock service inherits Omarchy runtime imports and dynamically injected host objects that standalone qmllint cannot fully resolve. The test suites cover settings, lock decisions and deterministic simulation behavior. Runtime fake-auth testing and installed preview checks were performed during development. Real password authentication was not exercised by the agent.
 
-## Changing it
+`test-lock.qml` is a separate fake-auth harness. It captures keyboard focus, accepts the dummy password `lumon`, and exits after 60 seconds. Never enter a real password into it. The production service does not use that dummy password.
 
-Edits don't reach the running lock until `omarchy restart shell`. Test in this
-order, cheapest first:
-
-1. `node tests/settings.test.js` for the settings parser, and
-   `node tests/lock-state.test.js` for the lock decisions in `Service.qml`.
-2. `qs -n -p test-lock.qml`: the lock view with fake authentication
-   (`lumon` unlocks). Never touches the real lock.
-3. `qs -n -p screensaver.qml` for the MDR screen.
-4. `omarchy restart shell`, then `omarchy-shell lock preview`.
-5. A real lock, with the recovery steps above at hand.
-
-After editing `crt.frag`, rebuild the compiled shader:
-`/usr/lib/qt6/bin/qsb --qt6 -o crt.frag.qsb crt.frag`.
+After editing `crt.frag`, rebuild its Qt shader using `/usr/lib/qt6/bin/qsb --qt6 -o crt.frag.qsb crt.frag`.
 
 ## Credits and license
 
-MIT (see [LICENSE](LICENSE)). `Service.qml` and the original lock view come
-from Omarchy's lock plugin by David Heinemeier Hansson and the Omarchy
-contributors, also MIT.
+MIT, retaining the upstream copyright notices in [LICENSE](LICENSE).
 
-A fan project. *Severance*, Lumon, Macrodata Refinement and the Lumon logo
-(`lumon.svg`) belong to their owners and aren't covered by the license; this
-project isn't affiliated with or endorsed by them.
+- Elara visual identity, timeline/tree animation, telemetry and reactive events by Anugrah Vibi.
+- Derived from [Jarred Stelfox's omarchy-lumon](https://github.com/jarstelfox/omarchy-lumon). Git history is preserved.
+- Lock service and original lock view derived from Omarchy by David Heinemeier Hansson and contributors.
+
+An independent fan-inspired project. Loki, TVA and related marks belong to their respective owners. No affiliation with or endorsement by Marvel, Disney or Omarchy is implied. The Elara artwork is custom vector artwork, and the previews are rendered from this plugin.

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "lumon.lock",
-  "name": "Lumon Lock",
+  "id": "io.github.anugrahvibi.loki-multiverse-screensaver",
+  "name": "LokiMultiverseScreensaver",
   "version": "1.0.0",
-  "author": "Jarred Stelfox",
-  "description": "A Severance-style lock screen: the interactive MDR screen while locked and idle, a Lumon terminal login behind it. Omarchy's own session lock and PAM underneath.",
+  "author": "Anugrah Vibi",
+  "description": "Elara amber CRT screensaver and lock screen with Timeline and Tree views, local system telemetry and reactive collision animations.",
   "omarchy": {
     "capabilities": [
       "authentication"
